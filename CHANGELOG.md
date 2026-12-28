@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
+### Added
+- Settings schema sanitizer and strict `window.postMessage` validator (`lib/settings.js`) with unit tests (`tests/settings.test.mjs`).
+- `ISOLATED`-world storage bridge (`bridge.js`) synchronizing `chrome.storage.local` across reloads and multiple TikTok tabs.
+- Minimal `"storage"` permission in `manifest.json`.
+
+### Changed
+- `Alt+N` toggle in `content.js` now persists state through `bridge.js` and syncs live across open TikTok tabs.
+- Visibility keep-alive guard respects the persisted `keepAlive` setting.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added
