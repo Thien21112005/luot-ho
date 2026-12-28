@@ -1,7 +1,8 @@
 # Công nghệ
 
 - **JavaScript thuần**, không thư viện, không cần build.
-- **Chrome Extension Manifest V3**, gồm `manifest.json`, `content.js` (`world: "MAIN"`), `bridge.js` (`world: "ISOLATED"`), và module thuần trong `lib/`.
+- **Chrome Extension Manifest V3**, gồm `manifest.json`, `background.js` (service worker), `content.js` (`world: "MAIN"`), `bridge.js` (`world: "ISOLATED"`), `popup/` (CSP-safe UI), và module thuần trong `lib/`.
+- **Service Worker & Popup:** `background.js` không giữ state trong RAM; mọi sự kiện `onInstalled` / `onStartup` / `storage.onChanged` đều đọc trực tiếp từ `chrome.storage.local` để đồng bộ badge `ON`/`OFF`. `popup/` dùng script tách file ngoài chuẩn MV3 CSP.
 - **Cầu nối `MAIN` ↔ `ISOLATED`:** `bridge.js` đọc/ghi `chrome.storage.local` và trao đổi qua `window.postMessage` (kênh `luotho:v1`), kiểm tra chặt `event.source === window`, `event.origin === location.origin` và schema whitelist trong `lib/settings.js`.
 
 ## Cách hoạt động

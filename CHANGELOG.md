@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
+### Added
+- Brand logo (`assets/logo.svg`, `assets/logo.png`) and reproducible zero-dependency PNG generator (`scripts/generate-icons.mjs`) producing exact `16x16`, `48x48`, and `128x128` extension icons in `icons/`.
+- Ephemeral MV3 service worker (`background.js`) synchronizing toolbar badge (`ON` / `OFF`) from `chrome.storage.local`.
+- Minimal dark-mode toolbar popup (`popup/popup.html`, `popup/popup.css`, `popup/popup.js`) with live Auto-Next and Background Keep-Alive switches.
+
 ## [1.2.0] - 2026-12-28
 
 ### Added
