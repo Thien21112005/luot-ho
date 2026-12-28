@@ -3,14 +3,17 @@
 
   const logic = globalThis.__LUOTHO_LOGIC__;
   const settings = globalThis.__LUOTHO_SETTINGS__;
+  const shuffle = globalThis.__LUOTHO_SHUFFLE__;
   if (!logic || !settings) return;
 
   const nativeHidden = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
   const nativeVisibilityState = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
+  const shufflePlanner = shuffle ? shuffle.createShufflePlanner() : null;
 
   const state = {
     ...settings.DEFAULT_SETTINGS,
-    lastAdvanceAt: 0
+    lastAdvanceAt: 0,
+    lastCollectionKey: ''
   };
 
   function postToBridge(type, payload) {
@@ -68,7 +71,47 @@
     }
   });
 
+  function getCollectionKey() {
+    const path = window.location.pathname || '';
+    const idx = path.indexOf('/video/');
+    return idx === -1 ? path : path.slice(0, idx);
+  }
+
+  function tryShuffleAdvance() {
+    if (!state.shuffle || !shuffle || !shufflePlanner) return false;
+
+    const collectionKey = getCollectionKey();
+    if (collectionKey !== state.lastCollectionKey) {
+      state.lastCollectionKey = collectionKey;
+      shufflePlanner.reset();
+    }
+
+    const anchors = document.querySelectorAll('a[href*="/video/"]');
+    const items = new Map();
+    for (const anchor of anchors) {
+      const id = shuffle.extractVideoId(anchor.getAttribute('href') || anchor.href);
+      if (id && !items.has(id)) {
+        items.set(id, anchor);
+      }
+    }
+
+    const currentId = shuffle.extractVideoId(window.location.href);
+    const nextId = shufflePlanner.pickNext(Array.from(items.keys()), currentId);
+    if (!nextId) return false;
+
+    const target = items.get(nextId);
+    if (!target || typeof target.click !== 'function') return false;
+    target.click();
+    return true;
+  }
+
+  window.addEventListener('popstate', () => {
+    if (shufflePlanner) shufflePlanner.reset();
+  });
+
   function nextVideo() {
+    if (tryShuffleAdvance()) return;
+
     const btn = logic.findNextButton(document);
     if (btn) {
       btn.click();
