@@ -6,6 +6,7 @@
 
   const enabledInput = document.getElementById('toggle-enabled');
   const keepAliveInput = document.getElementById('toggle-keep-alive');
+  const shuffleInput = document.getElementById('toggle-shuffle');
   const statusPill = document.getElementById('status-pill');
   const versionLabel = document.getElementById('version-label');
 
@@ -13,6 +14,7 @@
     const clean = settings.sanitizeSettings(state);
     enabledInput.checked = clean.enabled;
     keepAliveInput.checked = clean.keepAlive;
+    shuffleInput.checked = clean.shuffle;
     statusPill.textContent = clean.enabled ? 'ON' : 'OFF';
     statusPill.className = clean.enabled ? 'pill pill-on' : 'pill pill-off';
   }
@@ -40,6 +42,10 @@
 
   keepAliveInput.addEventListener('change', () => {
     void savePatch({ keepAlive: keepAliveInput.checked });
+  });
+
+  shuffleInput.addEventListener('change', () => {
+    void savePatch({ shuffle: shuffleInput.checked });
   });
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
