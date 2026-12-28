@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-28
+
+### Added
+- Non-repeating collection shuffle engine (`lib/shuffle.js`) with URL video ID extraction and 5 unit tests (`tests/shuffle.test.mjs`).
+- Shuffle Collection toggle in `popup/` synced via `chrome.storage.local`.
+- Automatic fallback to sequential next when fewer than 2 collection video links are available.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added
