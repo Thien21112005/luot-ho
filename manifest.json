@@ -1,14 +1,21 @@
 {
   "manifest_version": 3,
   "name": "LuotHo - TikTok Auto Next",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Keeps TikTok playing in background tabs and automatically advances collection videos.",
+  "permissions": ["storage"],
   "content_scripts": [
     {
       "matches": ["https://*.tiktok.com/*"],
-      "js": ["lib/auto-next-logic.js", "content.js"],
+      "js": ["lib/settings.js", "lib/auto-next-logic.js", "content.js"],
       "run_at": "document_start",
       "world": "MAIN"
+    },
+    {
+      "matches": ["https://*.tiktok.com/*"],
+      "js": ["lib/settings.js", "bridge.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED"
     }
   ]
 }
