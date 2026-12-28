@@ -1,8 +1,8 @@
 # Công nghệ
 
 - **JavaScript thuần**, không thư viện, không cần build.
-- **Chrome Extension Manifest V3**, gồm `manifest.json` và `content.js`.
-- **Content script** khai báo với `"world": "MAIN"` để chạy chung môi trường JavaScript của trang, và `"run_at": "document_start"` để chạy sớm khi DOM còn đang tải.
+- **Chrome Extension Manifest V3**, gồm `manifest.json`, `content.js` (`world: "MAIN"`), `bridge.js` (`world: "ISOLATED"`), và module thuần trong `lib/`.
+- **Cầu nối `MAIN` ↔ `ISOLATED`:** `bridge.js` đọc/ghi `chrome.storage.local` và trao đổi qua `window.postMessage` (kênh `luotho:v1`), kiểm tra chặt `event.source === window`, `event.origin === location.origin` và schema whitelist trong `lib/settings.js`.
 
 ## Cách hoạt động
 1. Ghi đè `document.hidden` và `document.visibilityState` với `configurable: true` (kèm fallback descriptor gốc) và chặn `visibilitychange` / `webkitvisibilitychange` ở pha capture.
