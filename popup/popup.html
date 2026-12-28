@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LuotHo</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="panel">
+    <header class="header">
+      <div class="brand">
+        <img src="../icons/icon-48.png" alt="LuotHo" width="28" height="28" class="logo">
+        <div>
+          <h1 class="title">LuotHo</h1>
+          <p class="subtitle">TikTok Auto Next</p>
+        </div>
+      </div>
+      <span id="status-pill" class="pill pill-on" aria-live="polite">ON</span>
+    </header>
+
+    <section class="controls" aria-label="Playback controls">
+      <label class="row" for="toggle-enabled">
+        <span class="row-copy">
+          <span class="row-title">Auto-Next</span>
+          <span class="row-desc">Advance video near end of playback</span>
+        </span>
+        <input id="toggle-enabled" type="checkbox" role="switch" class="switch">
+      </label>
+
+      <label class="row" for="toggle-keep-alive">
+        <span class="row-copy">
+          <span class="row-title">Background Keep-Alive</span>
+          <span class="row-desc">Prevent pause when switching tabs</span>
+        </span>
+        <input id="toggle-keep-alive" type="checkbox" role="switch" class="switch">
+      </label>
+    </section>
+
+    <footer class="footer">
+      <span class="shortcut">Shortcut: <kbd>Alt+N</kbd></span>
+      <span id="version-label" class="version"></span>
+    </footer>
+  </main>
+
+  <script src="../lib/settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
