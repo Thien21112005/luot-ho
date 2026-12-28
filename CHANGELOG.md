@@ -7,8 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
 ### Added
-- Repository scaffolding, bilingual documentation, project roadmap, and phased implementation plan.
+- Pure testable auto-next logic module (`lib/auto-next-logic.js`) with Node built-in unit tests (`tests/auto-next-logic.test.mjs`).
+- Multi-selector fallback chain (`arrow-right`, `browse-video-next`, `aria-label="Go to next video"`) skipping disabled controls.
+- Editable-target guard so `Alt+N` does not hijack typing in TikTok search or comment inputs.
+- Extension description field in `manifest.json`.
+
+### Fixed
+- Guarded `timeupdate` against non-video elements, `NaN`, `Infinity` (live streams), and ultra-short clips (`< 0.5s`).
+- Made `document.hidden` / `document.visibilityState` overrides `configurable: true` with safe `try/catch` and native descriptor fallback.
+- Widened default advance lead window from `0.4s` to `0.6s` to tolerate Chrome background-tab `timeupdate` throttling.
 
 ## [1.0.0] - 2026-12-28
 

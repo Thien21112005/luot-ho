@@ -5,13 +5,14 @@
 - **Content script** khai báo với `"world": "MAIN"` để chạy chung môi trường JavaScript của trang, và `"run_at": "document_start"` để chạy sớm khi DOM còn đang tải.
 
 ## Cách hoạt động
-1. Ghi đè `document.hidden` và `document.visibilityState`, chặn sự kiện `visibilitychange`.
-2. Nghe `timeupdate` (ở pha capture) của video đang phát.
-3. Gần hết video thì bấm nút `button[data-e2e="arrow-right"]`; không thấy nút thì giả lập phím mũi tên xuống.
-4. Chờ ít nhất 2 giây giữa hai lần chuyển để không nhảy đúp.
+1. Ghi đè `document.hidden` và `document.visibilityState` với `configurable: true` (kèm fallback descriptor gốc) và chặn `visibilitychange` / `webkitvisibilitychange` ở pha capture.
+2. Tách logic quyết định sang `lib/auto-next-logic.js` (`shouldAdvance`, `isEditableTarget`, `findNextButton`) và kiểm thử bằng `node --test`.
+3. Nghe `timeupdate` (ở pha capture, chỉ nhận `HTMLVideoElement`, bỏ qua `NaN`/`Infinity` và clip `< 0.5s`).
+4. Gần hết video (còn dưới `0.6s`) thì duyệt chuỗi selector nút kế tiếp còn khả dụng (`button[data-e2e="arrow-right"]`, `button[data-e2e="browse-video-next"]`, `button[aria-label="Go to next video"]`); không thấy nút thì giả lập phím mũi tên xuống.
+5. Chờ ít nhất 2 giây giữa hai lần chuyển để không nhảy đúp và bỏ qua phím tắt `Alt+N` khi đang gõ trong ô nhập liệu.
 
 ## Điểm dễ hỏng
-Selector `data-e2e` và việc TikTok có nhận phím giả lập hay không đều **chưa được kiểm chứng**.
+Selector `data-e2e` / `aria-label` và việc TikTok có nhận phím giả lập hay không vẫn cần kiểm chứng trực tiếp trên phiên đăng nhập TikTok thực tế khi TikTok đổi DOM.
 
 ## Quyền riêng tư
 Code không gửi dữ liệu đi đâu và không lưu gì. Chỉ chạy trên `tiktok.com`.
