@@ -2,18 +2,38 @@
   'use strict';
 
   const logic = globalThis.__LUOTHO_LOGIC__;
-  if (!logic) return;
+  const settings = globalThis.__LUOTHO_SETTINGS__;
+  if (!logic || !settings) return;
 
   const nativeHidden = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
   const nativeVisibilityState = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
 
   const state = {
-    enabled: true,
-    keepAlive: true,
-    lastAdvanceAt: 0,
-    leadSeconds: 0.6,
-    cooldownMs: 2000
+    ...settings.DEFAULT_SETTINGS,
+    lastAdvanceAt: 0
   };
+
+  function postToBridge(type, payload) {
+    window.postMessage(
+      { channel: settings.CHANNEL, type, payload },
+      window.location.origin
+    );
+  }
+
+  function applySettings(next) {
+    const clean = settings.sanitizeSettings(next);
+    state.enabled = clean.enabled;
+    state.keepAlive = clean.keepAlive;
+    state.shuffle = clean.shuffle;
+    state.leadSeconds = clean.leadSeconds;
+    state.cooldownMs = clean.cooldownMs;
+  }
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== window || event.origin !== window.location.origin) return;
+    if (!settings.isValidBridgeMessage(event.data, 'SYNC_STATE')) return;
+    applySettings(event.data.payload);
+  });
 
   function defineVisibilityGuard(prop, fallbackValue, nativeDesc) {
     try {
@@ -43,6 +63,7 @@
     if (logic.isEditableTarget(e.target)) return;
     if (e.altKey && e.code === 'KeyN') {
       state.enabled = !state.enabled;
+      postToBridge('UPDATE_STATE', { enabled: state.enabled });
       console.log('[LuotHo]', state.enabled ? 'auto-next: ON' : 'auto-next: OFF');
     }
   });
@@ -79,4 +100,6 @@
     },
     true
   );
+
+  postToBridge('REQUEST_STATE', {});
 })();
