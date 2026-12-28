@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-28
+
+### Added
+- Zero-dependency release packager (`scripts/pack.mjs`) outputting clean runtime-only archives into `dist/luot-ho-v<version>.zip`.
+- Chrome Web Store privacy policy and minimal permission justifications (`doc/PRIVACY.md`).
+
+### Changed
+- Finalized `v2.0.0` Manifest V3 release across bilingual `README.md`, vector architecture diagrams (`assets/banner.svg`, `assets/flow.svg`), and project documentation.
+- Completed 5-axis code quality and security audit (zero unsafe sinks, zero external network calls, minimal `storage` permission only).
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

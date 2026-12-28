@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="LuotHo — TikTok background playback and auto-next Chrome Extension" width="960" />
+  <img src="assets/banner.svg" alt="LuotHo — TikTok background playback, auto-next, and collection shuffle Chrome Extension" width="960" />
 </p>
 
 <p align="center">
@@ -8,6 +8,8 @@
   <a href="#tieng-viet">Tieng Viet</a>
   &nbsp;&middot;&nbsp;
   <a href="doc/ROADMAP_AND_PLAN.md">Roadmap &amp; Plan</a>
+  &nbsp;&middot;&nbsp;
+  <a href="doc/PRIVACY.md">Privacy</a>
   &nbsp;&middot;&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
   &nbsp;&middot;&nbsp;
@@ -20,75 +22,84 @@
 
 ## English
 
-**LuotHo** (`TikTok Auto Next`) is a minimal Chrome Extension (Manifest V3) built in pure Vanilla JavaScript with zero external dependencies and no build step. It keeps TikTok playing when you switch to another tab and automatically advances to the next video near the end of playback.
+**LuotHo** (`TikTok Auto Next`) is a zero-dependency Chrome Extension (Manifest V3) written in pure Vanilla JavaScript, HTML, and CSS with no build step. It keeps TikTok playing in background tabs, automatically advances to the next video near playback completion, persists settings across reloads and tabs, and supports non-repeating shuffle playback in Collections.
 
-### Status
+### Release
 
-`v1.0.0` — Baseline implementation (`manifest.json` and `content.js`). Syntax-verified; live selector and keyboard-fallback behavior on production TikTok is scheduled for verification in Phase 1 of the [Roadmap & Implementation Plan](doc/ROADMAP_AND_PLAN.md).
+`v2.0.0` — Complete MV3 architecture with `MAIN` / `ISOLATED` storage bridge, ephemeral badge service worker, dark toolbar popup, non-repeating Collection shuffle, 15 built-in Node unit tests (`node --test`), and reproducible release zip packaging (`scripts/pack.mjs`).
 
 ### Features
 
 | Capability | Behavior |
 |---|---|
-| Background playback keep-alive | Overrides `document.hidden` and `document.visibilityState` and intercepts `visibilitychange` at `document_start` so switching tabs does not pause TikTok |
-| Automatic video advance | Watches captured `timeupdate` events and advances when remaining duration drops below `0.4s` (TikTok loops videos instead of firing `ended`) |
-| Double-skip protection | Enforces a `2000ms` cooldown between consecutive advances |
-| Keyboard toggle | Press `Alt+N` on a TikTok tab to toggle auto-advance on or off (logs status to DevTools Console) |
+| Background playback keep-alive | Configurable `document.hidden` / `document.visibilityState` guard and `visibilitychange` capture block so switching tabs does not pause playback |
+| Automatic video advance | Watches `HTMLVideoElement` `timeupdate` events and advances within a `0.6s` lead window (ignoring `NaN`, `Infinity` live streams, and clips `< 0.5s`) |
+| Multi-selector fallback | Tries enabled controls in order (`arrow-right`, `browse-video-next`, `aria-label="Go to next video"`), falling back to `ArrowDown` |
+| Collection shuffle mode | Non-repeating shuffle bag over loaded Collection `/video/` links with automatic sequential fallback outside Collections |
+| Persistent settings & toolbar UI | Dark compact popup (`Auto-Next`, `Background Keep-Alive`, `Shuffle Collection`), live `ON`/`OFF` toolbar badge, and cross-tab sync via `chrome.storage.local` |
+| Input-safe keyboard shortcut | Press `Alt+N` on any TikTok tab to toggle auto-next (automatically ignored while typing in search or comment inputs) |
 
 ### Architecture
 
 <p align="center">
-  <img src="assets/flow.svg" alt="LuotHo runtime pipeline" width="960" />
+  <img src="assets/flow.svg" alt="LuotHo v2.0.0 MV3 architecture" width="960" />
 </p>
 
-- **Manifest:** `manifest.json` (Manifest V3), matched strictly to `https://*.tiktok.com/*`.
-- **Execution context:** `"world": "MAIN"` with `"run_at": "document_start"` so visibility guards attach before TikTok's page scripts initialize.
-- **Advance strategy:** Clicks `button[data-e2e="arrow-right"]` when present (collection viewer modal); falls back to dispatching a bubbling `ArrowDown` `KeyboardEvent` on `document.body`.
+- **Manifest V3 (`manifest.json`):** Scoped exclusively to `https://*.tiktok.com/*` with minimal `"storage"` permission only.
+- **`MAIN` world (`content.js`, `lib/*.js`):** Attaches visibility guards at `document_start`, evaluates playback advance rules, and executes shuffle/next navigation.
+- **`ISOLATED` world (`bridge.js`):** Synchronizes `chrome.storage.local` with `content.js` over a strictly validated `window.postMessage` channel (`luotho:v1`) enforcing `event.source === window`, `event.origin === location.origin`, and a whitelisted schema.
+- **Service worker (`background.js`) & Popup (`popup/`):** Ephemeral MV3 service worker renders the live `ON`/`OFF` badge from `chrome.storage.local`; CSP-compliant dark popup exposes all toggles.
 
 ### Installation (Unpacked)
 
-1. Clone this repository or download the source archive:
+1. Clone this repository:
    ```bash
    git clone https://github.com/Thien21112005/luot-ho.git
    ```
 2. Open `chrome://extensions` in Chrome or any Chromium-based browser.
 3. Enable **Developer mode** in the top-right corner.
-4. Click **Load unpacked** and select the cloned `luot-ho` directory.
-5. Open or reload `https://www.tiktok.com`, open a **Collection**, and start the first video.
+4. Click **Load unpacked** and select the `luot-ho` directory.
+5. Open or reload `https://www.tiktok.com`, open a **Collection**, and start playback.
 
-### Usage
+### Development & Verification
 
-- Leave the TikTok tab open and switch to your work tab; playback continues and advances automatically.
-- Press `Alt+N` inside the TikTok tab to pause or resume auto-advance.
+Requires Node.js 18+ for unit tests and packaging (zero `npm install` needed):
 
-### Current Limitations
+```bash
+# Run built-in unit tests
+node --test
 
-- `Alt+N` toggles auto-advance only; background visibility keep-alive stays active.
-- Reloading the tab resets auto-advance back to enabled (persistent storage is planned for Phase 2).
-- TikTok DOM updates may break `button[data-e2e="arrow-right"]` or ignore synthetic keyboard events.
-- Desktop Chromium browsers only; does not run on mobile apps.
+# Regenerate exact 16/48/128 PNG icons and 512px logo
+node scripts/generate-icons.mjs
+
+# Build clean runtime-only release zip into dist/
+node scripts/pack.mjs
+```
 
 ### Privacy & Permissions
 
-- **Zero network calls:** No telemetry, no analytics, no remote endpoints.
-- **Zero persistence in v1.0.0:** Nothing is stored locally or synced.
-- **Host scope:** Runs exclusively on `https://*.tiktok.com/*`.
+- **Zero network calls:** No telemetry, no analytics, no remote servers.
+- **Local preferences only:** `chrome.storage.local` stores toggle states on your device only.
+- **Minimal scope:** Permission `storage` and host match `https://*.tiktok.com/*`. See [doc/PRIVACY.md](doc/PRIVACY.md).
 
 ### Repository Layout
 
 ```text
 luot-ho/
-├── manifest.json                 # Chrome Extension Manifest V3 definition
-├── content.js                    # MAIN-world keep-alive and auto-next script
-├── assets/                       # Vector graphics for documentation
-├── doc/                          # Feature notes, technical notes, roadmap and plan
+├── manifest.json                 # Chrome Extension Manifest V3 manifest
+├── background.js                 # Ephemeral service worker (ON/OFF badge sync)
+├── bridge.js                     # ISOLATED-world storage bridge (luotho:v1)
+├── content.js                    # MAIN-world keep-alive, auto-next, and shuffle
+├── lib/                          # Pure testable modules (auto-next, settings, shuffle)
+├── popup/                        # CSP-safe dark toolbar popup (HTML/CSS/JS)
+├── icons/                        # Generated 16x16, 48x48, 128x128 PNG icons
+├── tests/                        # Node built-in unit tests (node --test)
+├── scripts/                      # Zero-dep icon generator and release zip packer
+├── assets/                       # Brand logo (SVG/PNG) and architecture SVGs
+├── doc/                          # Feature notes, tech notes, privacy policy, roadmap
 ├── CHANGELOG.md                  # Release history (Keep a Changelog)
 └── LICENSE                       # MIT License
 ```
-
-### Roadmap
-
-Planned milestones through full product completion (live verification, `MAIN`/`ISOLATED` bridge, `chrome.storage` persistence, toolbar popup & badge, shuffle mode, packaging, and Chrome Web Store readiness) are detailed in [doc/ROADMAP_AND_PLAN.md](doc/ROADMAP_AND_PLAN.md).
 
 ### Disclaimer
 
@@ -100,61 +111,61 @@ Independent personal project. Not affiliated with, endorsed by, or connected to 
 
 ## Tiếng Việt
 
-**LướtHộ** (`TikTok Auto Next`) là Chrome Extension (Manifest V3) tối giản viết bằng JavaScript thuần, không thư viện ngoài, không cần bước build. Extension giữ TikTok tiếp tục phát khi bạn chuyển sang tab khác và tự chuyển sang video kế tiếp khi video hiện tại sắp hết.
+**LướtHộ** (`TikTok Auto Next`) là Chrome Extension (Manifest V3) viết bằng JavaScript, HTML và CSS thuần, không thư viện ngoài và không cần bước build. Extension giữ TikTok tiếp tục phát khi bạn chuyển sang tab khác, tự chuyển video khi sắp hết, lưu cấu hình bền vững giữa các lần F5/tab mới và hỗ trợ phát ngẫu nhiên không lặp trong Bộ sưu tập.
 
-### Trạng thái
+### Phiên bản
 
-`v1.0.0` — Bản nền (`manifest.json` và `content.js`). Đã kiểm tra cú pháp; bước kiểm chứng thực tế selector và phím giả lập trên TikTok production nằm ở Giai đoạn 1 trong [Lộ trình & Kế hoạch triển khai](doc/ROADMAP_AND_PLAN.md).
+`v2.0.0` — Kiến trúc MV3 hoàn chỉnh gồm cầu nối `MAIN` / `ISOLATED`, service worker đồng bộ badge `ON`/`OFF`, popup tối gọn gàng, phát ngẫu nhiên không lặp cho Bộ sưu tập, 15 unit test chạy bằng `node --test` và script đóng gói bản phát hành (`scripts/pack.mjs`).
 
 ### Tính năng
 
 | Tính năng | Hoạt động |
 |---|---|
-| Không tự dừng khi chuyển tab | Ghi đè `document.hidden`, `document.visibilityState` và chặn `visibilitychange` ở `document_start` để chuyển tab không bị dừng phát |
-| Tự chuyển video | Nghe sự kiện `timeupdate` ở pha capture và tự lướt khi thời lượng còn lại dưới `0.4s` (TikTok lặp video nên không phát sinh sự kiện `ended`) |
-| Chống nhảy đúp | Khóa cooldown `2000ms` giữa hai lần chuyển liên tiếp |
-| Phím tắt bật/tắt | Nhấn `Alt+N` trên tab TikTok để bật hoặc tắt tự lướt (in trạng thái ra DevTools Console) |
-
-### Kiến trúc hoạt động
-
-- **Manifest:** `manifest.json` (Manifest V3), giới hạn phạm vi chạy duy nhất trên `https://*.tiktok.com/*`.
-- **Môi trường chạy:** `"world": "MAIN"` cùng `"run_at": "document_start"` để gắn lớp giữ trạng thái hiển thị trước khi script của TikTok khởi tạo.
-- **Cơ chế chuyển bài:** Bấm `button[data-e2e="arrow-right"]` nếu tìm thấy (khung xem video trong Bộ sưu tập); nếu không thấy thì phát `KeyboardEvent` phím `ArrowDown` trên `document.body`.
+| Không tự dừng khi chuyển tab | Ghi đè `document.hidden`, `document.visibilityState` (bật/tắt độc lập qua `keepAlive`) và chặn `visibilitychange` ở pha capture |
+| Tự chuyển video | Theo dõi `timeupdate` của `HTMLVideoElement` và tự lướt khi thời lượng còn lại dưới `0.6s` (bỏ qua `NaN`, livestream `Infinity` và video `< 0.5s`) |
+| Chuỗi selector dự phòng | Thử tuần tự nút kế tiếp còn khả dụng (`arrow-right`, `browse-video-next`, `aria-label="Go to next video"`), dự phòng bằng phím `ArrowDown` |
+| Phát ngẫu nhiên Bộ sưu tập | Chọn ngẫu nhiên không lặp lại trên danh sách liên kết `/video/` đã tải; tự quay về chuyển tuần tự khi ngoài Bộ sưu tập |
+| Lưu cấu hình & giao diện popup | Popup dark-mode điều khiển **Auto-Next**, **Background Keep-Alive**, **Shuffle Collection**, đồng bộ badge `ON`/`OFF` và mọi tab TikTok qua `chrome.storage.local` |
+| Phím tắt an toàn khi gõ | Nhấn `Alt+N` trên tab TikTok để bật/tắt tự lướt (tự bỏ qua khi đang gõ trong ô tìm kiếm hoặc bình luận) |
 
 ### Cài đặt (Load unpacked)
 
-1. Clone repository hoặc tải mã nguồn về máy:
+1. Clone repository:
    ```bash
    git clone https://github.com/Thien21112005/luot-ho.git
    ```
 2. Mở `chrome://extensions` trên Chrome hoặc trình duyệt nhân Chromium.
 3. Bật **Developer mode** ở góc trên bên phải.
 4. Chọn **Load unpacked** và trỏ tới thư mục `luot-ho`.
-5. Mở hoặc tải lại `https://www.tiktok.com`, vào **Bộ sưu tập** và phát video đầu tiên.
+5. Mở hoặc tải lại `https://www.tiktok.com`, vào **Bộ sưu tập** và phát video.
 
-### Cách dùng
+### Kiểm thử & Đóng gói
 
-- Để tab TikTok chạy và chuyển sang tab làm việc khác; video sẽ phát liên tục và tự chuyển bài.
-- Nhấn `Alt+N` trên tab TikTok để tắt hoặc bật lại chế độ tự lướt.
+Yêu cầu Node.js 18+ (không cần `npm install`):
 
-### Giới hạn hiện tại
+```bash
+# Chạy toàn bộ unit test
+node --test
 
-- `Alt+N` chỉ bật/tắt tự lướt; phần chống dừng khi chuyển tab vẫn chạy.
-- Tải lại trang (`F5`) sẽ đưa tự lướt về trạng thái bật (lưu trạng thái bền vững bằng `chrome.storage` nằm ở Giai đoạn 2).
-- TikTok cập nhật giao diện có thể làm đổi selector `button[data-e2e="arrow-right"]` hoặc từ chối phím giả lập.
-- Chỉ hỗ trợ trình duyệt Chromium trên máy tính, không chạy trên ứng dụng điện thoại.
+# Sinh lại bộ icon PNG 16/48/128 và logo 512px
+node scripts/generate-icons.mjs
 
-### Quyền riêng tư
+# Đóng gói bản release zip sạch vào thư mục dist/
+node scripts/pack.mjs
+```
 
-- **Không gọi mạng:** Không thu thập dữ liệu, không analytics, không gửi thông tin ra ngoài.
-- **Không lưu dữ liệu ở v1.0.0:** Không ghi cookie hay dữ liệu cục bộ.
-- **Phạm vi tối thiểu:** Chỉ hoạt động trên `https://*.tiktok.com/*`.
+### Quyền riêng tư & Phạm vi
 
-### Tài liệu & Lộ trình
+- **Không gọi mạng:** Không analytics, không telemetry, không máy chủ ngoài.
+- **Chỉ lưu cục bộ:** `chrome.storage.local` chỉ lưu trạng thái công tắc trên máy của bạn.
+- **Quyền tối thiểu:** Chỉ dùng `storage` và chạy trên `https://*.tiktok.com/*`. Xem chi tiết tại [doc/PRIVACY.md](doc/PRIVACY.md).
+
+### Tài liệu
 
 - [Mô tả tính năng](doc/TINH_NANG.md)
 - [Ghi chú kỹ thuật](doc/CONG_NGHE.md)
-- [Lộ trình & Kế hoạch triển khai đầy đủ](doc/ROADMAP_AND_PLAN.md)
+- [Chính sách quyền riêng tư](doc/PRIVACY.md)
+- [Lộ trình & Kế hoạch triển khai](doc/ROADMAP_AND_PLAN.md)
 - [Lịch sử phiên bản](CHANGELOG.md)
 
 ### Tuyên bố miễn trừ
@@ -164,4 +175,3 @@ Dự án cá nhân độc lập, không liên kết hoặc đại diện cho Tik
 ---
 
 Released under the [MIT License](LICENSE).
-
